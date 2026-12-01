@@ -1,0 +1,22 @@
+import { NextResponse } from "next/server";
+import { getDocument } from "@/lib/documents";
+
+export const runtime = "nodejs";
+export async function GET(_request: Request, { params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  let doc;
+  try { doc = await getDocument(slug); } catch { return new NextResponse("Viewer unavailable", { status: 503 }); }
+  if (!doc) return new NextResponse("Not found", { status: 404 });
+  try {
+    const response = await fetch(doc.storage_url, { cache: "no-store", signal: AbortSignal.timeout(10_000) });
+    if (!response.ok) return new NextResponse("Document unavailable", { status: 502 });
+    const html = await response.text();
+    return new NextResponse(html, { headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "Content-Security-Policy": "sandbox; default-src 'none'; img-src data: https: http:; style-src 'unsafe-inline' https: http: data:; font-src data: https: http:; media-src data: https: http:;",
+      "X-Content-Type-Options": "nosniff",
+      "Cache-Control": "no-store",
+      "Referrer-Policy": "no-referrer",
+    } });
+  } catch { return new NextResponse("Document unavailable", { status: 502 }); }
+}
