@@ -22,4 +22,4 @@ create index if not exists documents_title_idx on public.documents(title);
 create index if not exists documents_slug_idx on public.documents(slug);
 
 alter table public.documents enable row level security;
--- All reads/writes use the server-only service-role key. No public table policies.
+-- All reads/writes use the server-only Supabase secret key. No public table policies.

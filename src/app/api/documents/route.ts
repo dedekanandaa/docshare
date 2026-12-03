@@ -1,5 +1,5 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
-import { put } from "@vercel/blob";
+import { del, put } from "@vercel/blob";
 import { NextResponse } from "next/server";
 import { currentAdmin } from "@/lib/auth";
 import { supabaseAdmin } from "@/lib/supabase";
@@ -24,15 +24,16 @@ export async function POST(request: Request) {
     const slug = randomBytes(18).toString("base64url");
     const storageKey = `documents/${id}.html`;
     const safeName = file.name.replace(/[\\/\u0000-\u001f\u007f]/g, "_").slice(0, 255) || "document.html";
-    const blob = await put(storageKey, content, { access: "public", contentType: "text/html; charset=utf-8", addRandomSuffix: false, cacheControlMaxAge: 0 });
+    const blob = await put(storageKey, content, { access: "private", token: process.env.BLOB_READ_WRITE_TOKEN, contentType: "text/html; charset=utf-8", addRandomSuffix: false, cacheControlMaxAge: 0 });
     const { error } = await supabaseAdmin().from("documents").insert({ id, slug, title: data.data.title, description: data.data.description ?? null, original_filename: safeName, storage_key: storageKey, storage_url: blob.url, file_size_bytes: content.byteLength, content_sha256: createHash("sha256").update(content).digest("hex"), visibility: data.data.visibility, created_by: user.id, published_at: new Date().toISOString() });
     if (error) {
-      await fetch("https://api.vercel.com/v2/blob/delete", { method: "POST", headers: { Authorization: `Bearer ${process.env.BLOB_READ_WRITE_TOKEN}`, "Content-Type": "application/json" }, body: JSON.stringify({ urls: [blob.url] }) }).catch(() => undefined);
+      await del(blob.url).catch(() => undefined);
       throw error;
     }
     const appUrl = process.env.NEXT_PUBLIC_APP_URL || new URL(request.url).origin;
     return NextResponse.json({ id, slug, url: `${appUrl}/docs/${slug}` }, { status: 201 });
   } catch (error) {
+    console.error("Document upload failed:", error);
     const message = error instanceof Error && /5 MB|Empty|Choose|HTML|document details/.test(error.message) ? error.message : "Upload failed. Check storage configuration and try again.";
     return NextResponse.json({ error: message }, { status: 400 });
   }

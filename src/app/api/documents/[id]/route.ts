@@ -20,12 +20,12 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
   if (!await currentAdmin()) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const { id } = await params;
   const db = supabaseAdmin();
-  const { data: doc, error: lookupError } = await db.from("documents").select("storage_url").eq("id", id).maybeSingle();
+  const { data: doc, error: lookupError } = await db.from("documents").select("storage_key").eq("id", id).maybeSingle();
   if (lookupError) return NextResponse.json({ error: "Unable to find document" }, { status: 500 });
   if (!doc) return NextResponse.json({ error: "Document not found" }, { status: 404 });
   const { error: deleteError } = await db.from("documents").delete().eq("id", id);
   if (deleteError) return NextResponse.json({ error: "Unable to delete document metadata" }, { status: 500 });
-  try { await del(doc.storage_url); }
+  try { await del(doc.storage_key); }
   catch { return NextResponse.json({ error: "Metadata deleted; stored file cleanup failed. Check server logs and storage." }, { status: 500 }); }
   return NextResponse.json({ ok: true });
 }

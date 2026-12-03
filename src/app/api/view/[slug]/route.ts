@@ -1,3 +1,4 @@
+import { get } from "@vercel/blob";
 import { NextResponse } from "next/server";
 import { getDocument } from "@/lib/documents";
 
@@ -8,9 +9,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
   try { doc = await getDocument(slug); } catch { return new NextResponse("Viewer unavailable", { status: 503 }); }
   if (!doc) return new NextResponse("Not found", { status: 404 });
   try {
-    const response = await fetch(doc.storage_url, { cache: "no-store", signal: AbortSignal.timeout(10_000) });
-    if (!response.ok) return new NextResponse("Document unavailable", { status: 502 });
-    const html = await response.text();
+    const blob = await get(doc.storage_key, { access: "private" });
+    if (!blob || blob.statusCode !== 200) return new NextResponse("Document unavailable", { status: 502 });
+    const html = await new Response(blob.stream).text();
     return new NextResponse(html, { headers: {
       "Content-Type": "text/html; charset=utf-8",
       "Content-Security-Policy": "sandbox; default-src 'none'; img-src data: https: http:; style-src 'unsafe-inline' https: http: data:; font-src data: https: http:; media-src data: https: http:;",

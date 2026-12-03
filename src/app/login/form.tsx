@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { createClient } from "@supabase/supabase-js";
+import { createBrowserClient } from "@supabase/ssr";
 
 export default function LoginForm() {
   const [error, setError] = useState("");
@@ -9,9 +9,9 @@ export default function LoginForm() {
     event.preventDefault(); setBusy(true); setError("");
     const form = new FormData(event.currentTarget);
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-    if (!url || !key) { setError("Authentication is not configured. Set Supabase URL and anon key."); setBusy(false); return; }
-    const { error } = await createClient(url, key).auth.signInWithPassword({ email: String(form.get("email")), password: String(form.get("password")) });
+    const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+    if (!url || !key) { setError("Authentication is not configured. Set Supabase URL and publishable key."); setBusy(false); return; }
+    const { error } = await createBrowserClient(url, key).auth.signInWithPassword({ email: String(form.get("email")), password: String(form.get("password")) });
     if (error) { setError(error.message); setBusy(false); return; }
     window.location.assign("/dashboard");
   }
