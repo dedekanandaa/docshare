@@ -1,6 +1,6 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { DocumentRecord } from "@/lib/documents";
 
 function size(bytes: number) { return bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(0)} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`; }
@@ -10,6 +10,12 @@ export default function Dashboard({ documents }: { documents: DocumentRecord[] }
   const [toast, setToast] = useState("");
   const [busy, setBusy] = useState(false);
   const router = useRouter();
+  useEffect(() => {
+    if (!preview) return;
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") setPreview(null); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [preview]);
   async function request(doc: DocumentRecord, method: string, body?: unknown) {
     const response = await fetch(`/api/documents/${doc.id}`, { method, headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
     if (!response.ok) { const result = await response.json().catch(() => ({})); throw new Error(result.error || "Request failed"); }
