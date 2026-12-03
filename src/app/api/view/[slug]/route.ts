@@ -9,7 +9,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
   try { doc = await getDocument(slug); } catch { return new NextResponse("Viewer unavailable", { status: 503 }); }
   if (!doc) return new NextResponse("Not found", { status: 404 });
   try {
-    const blob = await get(doc.storage_key, { access: "private" });
+    const blob = await get(doc.storage_key, { access: "private", token: process.env.BLOB_READ_WRITE_TOKEN });
     if (!blob || blob.statusCode !== 200) return new NextResponse("Document unavailable", { status: 502 });
     const html = await new Response(blob.stream).text();
     return new NextResponse(html, { headers: {
@@ -19,5 +19,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
       "Cache-Control": "no-store",
       "Referrer-Policy": "no-referrer",
     } });
-  } catch { return new NextResponse("Document unavailable", { status: 502 }); }
+  } catch (error) {
+    console.error("Document view failed:", slug, error);
+    return new NextResponse("Document unavailable", { status: 502 });
+  }
 }
