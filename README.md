@@ -4,26 +4,27 @@ Small admin app for uploading HTML documentation and publishing stable share URL
 
 ## Requirements
 
+- Bun 1.4+
 - Node.js 20+
 - Supabase project with email/password auth
 - Vercel Blob read/write token
 
 ## Local setup
 
-1. `npm install`
-2. Copy `.env.example` to `.env.local`; fill in Supabase URL, publishable key, secret key, Blob token, app URL and `ADMIN_EMAILS`.
+1. `bun install`
+2. Copy `.env.example` to `.env.local`; fill in Supabase URL, publishable key, secret key, Blob token, app URL, and `ADMIN_EMAILS`.
 3. Apply `supabase/migrations/001_documents.sql` in Supabase SQL Editor or via Supabase CLI.
 4. Create the administrator user in Supabase Auth; enable email/password sign-in. Disable public sign-up after setup.
-5. `npm run dev`
+5. `bun run dev`
 
 `ADMIN_EMAILS` is a comma-separated allowlist. Use Supabase's `sb_publishable_…` key as `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and keep the `sb_secret_…` key as `SUPABASE_SECRET_KEY`. Keep both `SUPABASE_SECRET_KEY` and `BLOB_READ_WRITE_TOKEN` server-only; never prefix them with `NEXT_PUBLIC_`.
 
 ## Commands
 
-- `npm run dev` — local development
-- `npm run lint` — ESLint
-- `npm run typecheck` — TypeScript
-- `npm run build` — production build
+- `bun run dev` — local development
+- `bun run lint` — ESLint
+- `bun run typecheck` — TypeScript
+- `bun run build` — production build
 
 ## Vercel deployment
 
